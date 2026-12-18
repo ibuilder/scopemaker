@@ -274,9 +274,30 @@ curl -H "Authorization: Bearer smk_..." -o exhibit.pdf \
 | `POST` | `/api/v1/scopes/{id}/issue` `/revise` | Freeze a version / open the next |
 | `GET` | `/api/v1/scopes/{id}/export/{pdf\|docx\|html\|md\|json}` | Download |
 | `GET` `POST` | `/api/v1/projects` | Projects and bid packages |
+| `GET` | `/api/v1/scopes/{id}/outline` | Editable view: item ids, numbers, `row_version` |
+| `POST` `PATCH` `DELETE` | `/api/v1/scopes/{id}/items[/{item_id}]` | Clause-level edits (need `If-Match`) |
+| `POST` | `/api/v1/scopes/{id}/export/{format}/link` | 15-minute signed download link |
 
 Errors always come back as `{"error": {"code": ..., "message": ..., "details": ...}}`.
 Full reference: [docs/api.md](docs/api.md).
+
+---
+
+## Use it from Claude
+
+ScopeMaker ships an MCP server, so Claude (Desktop, Code, or any MCP client) can
+generate a scope, run the coverage check, propose and apply clause edits, and hand
+you the PDF — working in your instance with your API token's permissions.
+
+```bash
+TOKEN=$(flask create-token you@example.com --org acme --write --name claude | tail -n 1)
+claude mcp add scopemaker --env SCOPEMAKER_URL=http://localhost:8000 \
+  --env SCOPEMAKER_TOKEN=$TOKEN -- uvx scopemaker-mcp
+```
+
+Then ask: *"Generate the Division 21 scope for BP-21A on Demo Tower, check the project
+for gaps, and propose clauses to close them."* Setup for Claude Desktop, the tool list
+and the Claude plugin: [integrations/mcp-server](integrations/mcp-server/README.md).
 
 ---
 

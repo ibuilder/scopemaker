@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ibuilder/scopemaker",
+  "title": "ScopeMaker",
+  "description": "Generate, check and export construction subcontract scope-of-work exhibits (CSI MasterFormat).",
+  "version": "0.1.0",
+  "websiteUrl": "https://ibuilder.github.io/scopemaker/",
+  "repository": {
+    "url": "https://github.com/ibuilder/scopemaker",
+    "source": "github",
+    "subfolder": "integrations/mcp-server"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "scopemaker-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SCOPEMAKER_TOKEN",
+          "description": "ScopeMaker API token (Admin -> API tokens). Use a read-only token to prevent edits.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "SCOPEMAKER_URL",
+          "description": "Base URL of your ScopeMaker instance.",
+          "isRequired": false,
+          "default": "http://localhost:8000"
+        }
+      ]
+    }
+  ]
+}

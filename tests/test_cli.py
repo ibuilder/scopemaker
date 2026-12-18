@@ -247,3 +247,46 @@ def test_run_worker_renders_a_queued_job(run, db, scope, user):
     )
     assert job.status == "complete"
     assert job.result
+
+
+# ---------------------------------------------------------------------------
+# create-token
+# ---------------------------------------------------------------------------
+
+def test_create_token_prints_the_token_as_the_last_stdout_line(app, db, user, organization):
+    from scopemaker.models import ApiToken
+
+    runner = app.test_cli_runner()
+    result = runner.invoke(
+        args=["create-token", user.email, "--org", organization.slug, "--write", "--name", "mcp"]
+    )
+    assert result.exit_code == 0, result.output
+    raw = result.stdout.strip().splitlines()[-1]
+    assert raw.startswith("smk_")
+    record = db.session.scalar(select(ApiToken).where(ApiToken.name == "mcp"))
+    assert record is not None and set(record.scopes.split()) == {"read", "write"}
+
+
+def test_create_token_defaults_to_read_only(app, db, user, organization):
+    from scopemaker.models import ApiToken
+
+    result = app.test_cli_runner().invoke(
+        args=["create-token", user.email, "--org", organization.slug, "--name", "ro"]
+    )
+    assert result.exit_code == 0, result.output
+    record = db.session.scalar(select(ApiToken).where(ApiToken.name == "ro"))
+    assert record.scopes == "read"
+
+
+def test_create_token_refuses_non_members_and_unknowns(app, db, user, other_org):
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["create-token", user.email, "--org", other_org.slug]).exit_code == 1
+    assert runner.invoke(args=["create-token", "nobody@x.com", "--org", "x"]).exit_code == 1
+    assert runner.invoke(args=["create-token", user.email, "--org", "missing"]).exit_code == 1
+
+
+def test_create_token_refuses_write_for_viewer(app, db, viewer, organization):
+    result = app.test_cli_runner().invoke(
+        args=["create-token", viewer.email, "--org", organization.slug, "--write"]
+    )
+    assert result.exit_code == 1

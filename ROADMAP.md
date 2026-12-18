@@ -6,7 +6,7 @@ What is done, what is deliberately not being done, and what is worth doing next.
 decisions that look like oversights and are not, so they do not get relitigated
 every few months.
 
-**Current release: v1.5.6.** 553 Python tests, 13 JavaScript tests, 87% coverage.
+**Current release: v1.6.0.** 634 Python tests, 13 JavaScript tests, 88% coverage.
 
 ---
 

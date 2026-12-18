@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "scopemaker": {
+      "command": "uvx",
+      "args": ["scopemaker-mcp"],
+      "env": {
+        "SCOPEMAKER_URL": "${SCOPEMAKER_URL:-http://localhost:8000}",
+        "SCOPEMAKER_TOKEN": "${SCOPEMAKER_TOKEN}"
+      }
+    }
+  }
+}

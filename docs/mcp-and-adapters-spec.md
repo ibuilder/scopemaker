@@ -1,6 +1,6 @@
 # ScopeMaker MCP Server and Platform Adapters — Spec
 
-**Status:** Draft v0.1 · December 2026 · Author: Matthew M. Emma
+**Status:** Phase 1 built in v1.6.0 (stdio MCP server, API gaps 1–4 closed). Phases 2–4 open. · December 2026 · Author: Matthew M. Emma
 **Applies to:** ScopeMaker v1.5.6 (`main`)
 
 ---

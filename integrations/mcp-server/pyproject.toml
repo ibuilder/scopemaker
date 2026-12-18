@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "scopemaker-mcp"
+version = "0.1.0"
+description = "MCP server for ScopeMaker: generate, check and export construction scope-of-work exhibits from Claude and other AI assistants."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "ibuilder" }]
+keywords = ["mcp", "model-context-protocol", "construction", "scope of work", "csi", "masterformat", "preconstruction"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Other Audience",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "mcp>=2.3,<3",
+    "httpx>=0.27,<1",
+]
+
+[project.urls]
+Homepage = "https://ibuilder.github.io/scopemaker/"
+Repository = "https://github.com/ibuilder/scopemaker"
+Issues = "https://github.com/ibuilder/scopemaker/issues"
+
+[project.scripts]
+scopemaker-mcp = "scopemaker_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scopemaker_mcp"]

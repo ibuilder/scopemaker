@@ -56,6 +56,13 @@ class ConflictError(ScopeMakerError):
     code = "conflict"
 
 
+class PreconditionRequiredError(ScopeMakerError):
+    """A write that must name the version it was built from did not."""
+
+    status_code = 428
+    code = "precondition_required"
+
+
 class IntegrationError(ScopeMakerError):
     """A third-party system (Procore, the IdP) failed or misbehaved."""
 
