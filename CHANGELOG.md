@@ -3,6 +3,36 @@
 All notable changes to this project are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-12-18
+
+### Added
+
+- **An MCP server** (`integrations/mcp-server`, published as `scopemaker-mcp`).
+  Claude and other MCP clients can generate scopes, run the coverage check, edit
+  clauses and get export links, with exactly the permissions of the API token
+  they are given. 19 tools, two prompts, a Markdown resource. Tested end to end
+  against this app in the main suite, and over real stdio against a running
+  server.
+- **A Claude plugin** (`integrations/claude-plugin`) bundling the MCP server and a
+  `scope-buyout` skill, installable from this repository as a plugin marketplace.
+- **Clause-level editing over the API**: add, reword, move and delete items, and
+  turn sections on and off. `GET /api/v1/scopes/{id}/outline` returns the item
+  ids and numbers to target.
+- **Optimistic locking for API clients.** Item writes require the `row_version`
+  the client read (`If-Match` or a body field): missing is `428`, stale is `409`
+  with nothing written. `PATCH /scopes/{id}` honours it when sent. Before this, a
+  client's edit built from a read minutes old overwrote whatever changed between.
+- **Signed export links**: `POST /api/v1/scopes/{id}/export/{format}/link` returns
+  a 15-minute URL that needs no token, and the issue is audited.
+- `q=` text search on `/library/clauses` and `/library/spec-sections`.
+- `flask create-token` issues an API token from the command line, for headless
+  setups and the MCP server.
+
+### Changed
+
+- Item edits through the API now advance the scope's `row_version`, so a client
+  holding an older version is told the document moved.
+
 ## [1.5.6] — 2026-08-10
 
 ### Added

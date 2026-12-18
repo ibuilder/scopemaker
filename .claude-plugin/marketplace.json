@@ -1,0 +1,17 @@
+{
+  "name": "scopemaker",
+  "owner": {
+    "name": "iBuilder",
+    "url": "https://github.com/ibuilder"
+  },
+  "metadata": {
+    "description": "ScopeMaker tools for construction buyout: scope-of-work exhibits, coverage checks and exports."
+  },
+  "plugins": [
+    {
+      "name": "scopemaker",
+      "source": "./integrations/claude-plugin",
+      "description": "Build and check construction subcontract scope-of-work exhibits with ScopeMaker."
+    }
+  ]
+}

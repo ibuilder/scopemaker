@@ -25,13 +25,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install ".[dev]"
+      - run: pip install ".[dev]" ./integrations/mcp-server
       - name: ruff
-        run: ruff check --output-format=github .
+        run: ruff check --output-format=github . integrations
       - name: mypy
         # No longer advisory: the type errors it was hiding are fixed, and a
         # non-blocking check is one nobody reads.
-        run: mypy scopemaker
+        run: mypy scopemaker integrations/mcp-server/src
 
   test:
     name: Tests (Python ${{ matrix.python-version }})
@@ -62,7 +62,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - run: pip install ".[dev]"
+      # The MCP server is tested end to end against this app, so it is
+      # installed alongside it rather than skipped.
+      - run: pip install ".[dev]" ./integrations/mcp-server
 
       - name: Confirm the PDF renderer is usable
         # Fail loudly here rather than silently skipping the PDF tests below.
@@ -78,6 +80,9 @@ jobs:
 
       - name: Run tests
         run: pytest -q --cov=scopemaker --cov-report=xml --cov-report=term-missing
+
+      - name: Assert the MCP tests will run, not skip
+        run: python -c "import mcp, scopemaker_mcp; print('MCP server importable; its tests will run.')"
 
       - name: Assert the PDF tests actually ran
         run: pytest -q -m pdf --no-header | tee /dev/stderr | grep -qv "no tests ran"
@@ -225,7 +230,11 @@ jobs:
           sudo sed -i 's|deb http|deb [signed-by=/usr/share/keyrings/pgdg.gpg] http|'             /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-16
-          pg_dump --version
+          # Ubuntu's pg_wrapper runs the newest client installed, and the
+          # runner image ships a newer one: its dumps carry settings such as
+          # transaction_timeout that a 16 server rejects. Pin 16 explicitly.
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
 
       - name: Dump, destroy, restore, verify
         env:

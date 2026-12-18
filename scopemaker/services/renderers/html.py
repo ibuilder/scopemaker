@@ -30,6 +30,9 @@ class DocumentLine:
     path: str
     role: str = ""
     children: list[DocumentLine] = field(default_factory=list)
+    # The ScopeItem behind this line. Not written into any export; the API's
+    # outline view uses it so a client can address the line it is reading.
+    item_id: str = ""
 
     def walk(self):
         yield self
@@ -101,6 +104,7 @@ def _to_lines(nodes: list[NumberedNode]) -> list[DocumentLine]:
                 path=node.path,
                 role=meta.get("role", ""),
                 children=_to_lines(node.children),
+                item_id=str(getattr(item, "id", "") or ""),
             )
         )
     return lines

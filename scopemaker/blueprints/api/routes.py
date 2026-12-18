@@ -6,7 +6,8 @@ Errors use the same envelope as the rest of the app:
 
 from __future__ import annotations
 
-from flask import Response, g, jsonify, request, url_for
+from flask import Response, current_app, g, jsonify, request, url_for
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import select
 
@@ -17,9 +18,10 @@ from ...extensions import db, limiter
 from ...models import BidPackage, Project, Scope
 from ...models.library import CLAUSE_CATEGORIES
 from ...models.scope import DEFAULT_SECTIONS, SCOPE_STATUSES
+from ...services import audit, scope_builder
 from ...services import coverage as coverage_service
 from ...services import library as library_service
-from ...services import scope_builder
+from ...services import scope_editing as editing
 from ...services.renderers import (
     FORMATS,
     render_docx,
@@ -28,14 +30,19 @@ from ...services.renderers import (
     render_markdown,
     render_pdf,
 )
+from ...services.renderers.html import DocumentLine, build_document
 from ...services.renderers.json_export import build_payload
+from ...services.sanitize import strip_html
 from . import bp
 from .auth import api_auth, api_org_id
 from .schemas import (
     BidPackageCreateRequest,
+    ItemCreateRequest,
+    ItemUpdateRequest,
     ProjectCreateRequest,
     ScopeCreateRequest,
     ScopeUpdateRequest,
+    SectionUpdateRequest,
 )
 
 RENDERERS = {
@@ -89,6 +96,7 @@ def _scope_summary(scope: Scope) -> dict:
         "project_id": scope.project_id,
         "bid_package_id": scope.bid_package_id,
         "updated_at": scope.updated_at.isoformat() if scope.updated_at else None,
+        "row_version": scope.row_version,
         "links": {
             "self": url_for("api.get_scope", scope_id=scope.id, _external=False),
             "html": url_for("api.export_scope", scope_id=scope.id, format_key="html"),
@@ -96,6 +104,24 @@ def _scope_summary(scope: Scope) -> dict:
             "docx": url_for("api.export_scope", scope_id=scope.id, format_key="docx"),
         },
     }
+
+
+def _matches(query: str | None, *fields: str | None) -> bool:
+    """Every word of ``query`` appears somewhere in ``fields`` (case-insensitive)."""
+    if not query:
+        return True
+    haystack = " ".join(f for f in fields if f).casefold()
+    return all(word in haystack for word in query.casefold().split())
+
+
+def _client_version(body_value: object = None) -> int | None:
+    return editing.parse_version(request.headers.get("If-Match"), body_value)
+
+
+def _versioned(response, scope: Scope):
+    """Attach the scope's current version as an ETag, for If-Match round trips."""
+    response.headers["ETag"] = f'"{scope.row_version}"'
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -176,6 +202,9 @@ def list_clauses():
         division_code=division,
         categories=[category] if category in CLAUSE_CATEGORIES else None,
     )
+    query = (request.args.get("q") or "").strip()
+    if query:
+        clauses = [c for c in clauses if _matches(query, c.text, c.system_key)]
     return jsonify(
         {
             "count": len(clauses),
@@ -202,6 +231,9 @@ def list_spec_sections():
     sections = library_service.available_spec_sections(
         api_org_id(), division_code=division
     )
+    query = (request.args.get("q") or "").strip()
+    if query:
+        sections = [s for s in sections if _matches(query, s.code, s.title)]
     return jsonify(
         {
             "count": len(sections),
@@ -316,11 +348,140 @@ def update_scope(scope_id: str):
             code="scope_locked",
         )
     payload = _body(ScopeUpdateRequest)
+    editing.check_version(scope, _client_version(payload.row_version), required=False)
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "row_version":
+            continue
         setattr(scope, field, value)
-    scope.updated_by_id = g.api_user.id
+    editing.touch(scope, g.api_user.id)
     db.session.commit()
-    return jsonify({"scope": _scope_summary(scope)})
+    return _versioned(jsonify({"scope": _scope_summary(scope)}), scope)
+
+
+def _outline_line(line: DocumentLine, parent_id: str | None) -> dict:
+    return {
+        "id": line.item_id,
+        "parent_id": parent_id,
+        "number": line.label,
+        "text": line.text,
+        "role": line.role or None,
+        "children": [_outline_line(child, line.item_id) for child in line.children],
+    }
+
+
+def _plain_item(item, parent_id: str | None) -> dict:
+    return {
+        "id": item.id,
+        "parent_id": parent_id,
+        "number": None,
+        "text": strip_html(str(item.text_html or "")),
+        "role": (item.meta or {}).get("role") or None,
+        "children": [_plain_item(c, item.id) for c in item.children],
+    }
+
+
+def _outline(scope: Scope) -> dict:
+    """The editable view: every section and line with its id and number."""
+    document = build_document(scope)
+    numbered = {section.key: section for section in document.sections}
+    sections = []
+    for section in sorted(scope.sections, key=lambda s: s.position):
+        doc_section = numbered.get(section.key)
+        if doc_section is not None:
+            items = [_outline_line(line, None) for line in doc_section.lines]
+            number = doc_section.number
+        else:
+            items = [_plain_item(i, None) for i in section.root_items]
+            number = None
+        sections.append(
+            {
+                "key": section.key,
+                "number": number,
+                "heading": section.heading,
+                "kind": section.kind,
+                "is_enabled": section.is_enabled,
+                "items": items,
+            }
+        )
+    return {
+        "scope": _scope_summary(scope),
+        "row_version": scope.row_version,
+        "is_locked": scope.is_locked,
+        "sections": sections,
+    }
+
+
+@bp.route("/scopes/<scope_id>/outline")
+@api_auth()
+def scope_outline(scope_id: str):
+    """Sections and lines with item ids, numbers and the scope's row_version.
+
+    Use this (not the export JSON) to decide what to edit: item endpoints take
+    these ids and require this row_version back in ``If-Match``.
+    """
+    scope = _scope_or_404(scope_id)
+    return _versioned(jsonify(_outline(scope)), scope)
+
+
+def _edit_response(scope: Scope, status: int = 200, **extra):
+    db.session.refresh(scope)
+    body = {"scope": _scope_summary(scope), "row_version": scope.row_version, **extra}
+    return _versioned(jsonify(body), scope), status
+
+
+@bp.route("/scopes/<scope_id>/items", methods=["POST"])
+@api_auth(write=True)
+def add_scope_item(scope_id: str):
+    scope = _scope_or_404(scope_id)
+    payload = _body(ItemCreateRequest)
+    editing.check_version(scope, _client_version(payload.row_version), required=True)
+    item = editing.add_item(
+        scope,
+        section_key=payload.section_key,
+        text=payload.text,
+        parent_id=payload.parent_id,
+        index=payload.index,
+        user_id=g.api_user.id,
+    )
+    return _edit_response(scope, 201, item={"id": item.id, "section_key": payload.section_key})
+
+
+@bp.route("/scopes/<scope_id>/items/<item_id>", methods=["PATCH"])
+@api_auth(write=True)
+def update_scope_item(scope_id: str, item_id: str):
+    scope = _scope_or_404(scope_id)
+    payload = _body(ItemUpdateRequest)
+    editing.check_version(scope, _client_version(payload.row_version), required=True)
+    item = editing.get_item(scope, item_id)
+    fields = payload.model_fields_set
+    if not fields - {"row_version"}:
+        raise ValidationError("Nothing to change: send text, parent_id and/or index.")
+    kwargs: dict = {"text": payload.text, "index": payload.index}
+    if "parent_id" in fields:
+        kwargs["parent_id"] = payload.parent_id
+    editing.update_item(scope, item, user_id=g.api_user.id, **kwargs)
+    return _edit_response(scope, item={"id": item.id})
+
+
+@bp.route("/scopes/<scope_id>/items/<item_id>", methods=["DELETE"])
+@api_auth(write=True)
+def delete_scope_item(scope_id: str, item_id: str):
+    scope = _scope_or_404(scope_id)
+    body = request.get_json(silent=True) or {}
+    editing.check_version(scope, _client_version(body.get("row_version")), required=True)
+    item = editing.get_item(scope, item_id)
+    removed = editing.delete_item(scope, item, user_id=g.api_user.id)
+    return _edit_response(scope, removed=removed)
+
+
+@bp.route("/scopes/<scope_id>/sections/<section_key>", methods=["PATCH"])
+@api_auth(write=True)
+def update_scope_section(scope_id: str, section_key: str):
+    scope = _scope_or_404(scope_id)
+    payload = _body(SectionUpdateRequest)
+    editing.check_version(scope, _client_version(payload.row_version), required=True)
+    editing.set_section_enabled(scope, section_key, payload.is_enabled, user_id=g.api_user.id)
+    return _edit_response(scope, section={"key": section_key, "is_enabled": payload.is_enabled})
 
 
 @bp.route("/scopes/<scope_id>/issue", methods=["POST"])
@@ -353,16 +514,81 @@ def export_scope(scope_id: str, format_key: str):
             f"Unknown format {format_key!r}. Supported: {', '.join(FORMATS)}."
         )
 
+    return _render_export(scope, format_key)
+
+
+#: How long a signed export link stays valid.
+EXPORT_LINK_SECONDS = 15 * 60
+_EXPORT_SALT = "scopemaker.export-link.v1"
+
+
+def _export_serializer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=_EXPORT_SALT)
+
+
+def _render_export(scope: Scope, format_key: str) -> Response:
+    export_format = FORMATS[format_key]
     organization = scope.organization if hasattr(scope, "organization") else None
     if format_key == "html":
         body = render_html(scope, organization=organization, standalone=True)
         return Response(body, mimetype=export_format.mimetype)
-
     payload = RENDERERS[format_key](scope, organization=organization)
     response = Response(payload, mimetype=export_format.mimetype)
     response.headers["Content-Disposition"] = (
         f'attachment; filename="scope-{scope.id}.{export_format.extension}"'
     )
+    return response
+
+
+@bp.route("/scopes/<scope_id>/export/<format_key>/link", methods=["POST"])
+@api_auth()
+@limiter.limit("120 per hour")
+def export_link(scope_id: str, format_key: str):
+    """A short-lived download URL, for clients that cannot carry the token."""
+    scope = _scope_or_404(scope_id)
+    if format_key not in FORMATS:
+        raise NotFoundError(
+            f"Unknown format {format_key!r}. Supported: {', '.join(FORMATS)}."
+        )
+    token = _export_serializer().dumps(
+        {"s": scope.id, "o": api_org_id(), "f": format_key, "v": scope.row_version}
+    )
+    audit.record(
+        "scope.export_link",
+        summary=f"Export link ({format_key}) issued via API",
+        organization_id=api_org_id(),
+        user_id=g.api_user.id,
+        target_type="scope",
+        target_id=scope.id,
+        target_label=scope.document_title,
+        context={"format": format_key},
+    )
+    db.session.commit()
+    return jsonify(
+        {
+            "url": url_for("api.download_export", token=token, _external=True),
+            "format": format_key,
+            "expires_in": EXPORT_LINK_SECONDS,
+        }
+    )
+
+
+@bp.route("/exports/<token>")
+@limiter.limit("60 per hour")
+def download_export(token: str):
+    """Serve a signed export link. The link itself is the credential."""
+    try:
+        data = _export_serializer().loads(token, max_age=EXPORT_LINK_SECONDS)
+    except SignatureExpired as exc:
+        raise NotFoundError("This download link has expired.", code="link_expired") from exc
+    except BadSignature as exc:
+        raise NotFoundError("This download link is not valid.") from exc
+
+    scope = db.session.get(Scope, data.get("s"))
+    if scope is None or scope.organization_id != data.get("o") or data.get("f") not in FORMATS:
+        raise NotFoundError("This download link is not valid.")
+    response = _render_export(scope, data["f"])
+    response.headers["Cache-Control"] = "private, no-store"
     return response
 
 

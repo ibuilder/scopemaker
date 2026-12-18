@@ -76,6 +76,9 @@ class ScopeUpdateRequest(BaseModel):
     base_bid_amount: Decimal | None = None
     alternates_amount: Decimal | None = None
     adjustments_amount: Decimal | None = None
+    # Optional here for backward compatibility; when sent (or sent as
+    # If-Match) a stale value is refused with 409.
+    row_version: int | None = None
 
     @field_validator("status")
     @classmethod
@@ -119,3 +122,44 @@ class BidPackageCreateRequest(BaseModel):
         if not code:
             raise ValueError(f"{value!r} is not a valid CSI division.")
         return code
+
+
+class ItemCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    section_key: str = Field(..., description="Section to add to, e.g. 'inclusions'.")
+    text: str = Field(..., min_length=1, max_length=4000)
+    parent_id: str | None = Field(None, description="Nest under this item; null for top level.")
+    index: int | None = Field(
+        None, ge=0, description="Position among its siblings, 0-based; omit to append."
+    )
+    row_version: int | None = None
+
+    @field_validator("section_key")
+    @classmethod
+    def _check_section(cls, value: str) -> str:
+        if value not in SECTION_KEYS:
+            raise ValueError(f"Unknown section key. One of: {', '.join(SECTION_KEYS)}")
+        return value
+
+
+class ItemUpdateRequest(BaseModel):
+    """Reword and/or move one item.
+
+    ``parent_id`` is only acted on when present: send ``null`` to move an item
+    to the top level, leave it out to keep its parent.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str | None = Field(None, min_length=1, max_length=4000)
+    parent_id: str | None = None
+    index: int | None = Field(None, ge=0)
+    row_version: int | None = None
+
+
+class SectionUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_enabled: bool
+    row_version: int | None = None

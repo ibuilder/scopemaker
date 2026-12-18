@@ -1,0 +1,21 @@
+{
+  "name": "scopemaker",
+  "version": "0.1.0",
+  "description": "Build and check construction subcontract scope-of-work exhibits with ScopeMaker: buyout gaps, double-buys, clause edits, PDF/Word export.",
+  "author": {
+    "name": "iBuilder",
+    "url": "https://github.com/ibuilder"
+  },
+  "homepage": "https://ibuilder.github.io/scopemaker/",
+  "repository": "https://github.com/ibuilder/scopemaker",
+  "license": "MIT",
+  "keywords": [
+    "construction",
+    "preconstruction",
+    "buyout",
+    "scope of work",
+    "csi",
+    "masterformat"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}

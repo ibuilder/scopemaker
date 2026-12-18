@@ -18,6 +18,7 @@ def register_commands(app: Flask) -> None:
     app.cli.add_command(create_org)
     app.cli.add_command(create_user)
     app.cli.add_command(grant_role)
+    app.cli.add_command(create_token)
     app.cli.add_command(check_pdf)
     app.cli.add_command(demo_data)
     app.cli.add_command(run_worker)
@@ -114,6 +115,57 @@ def create_user(
         f"Created {user.email} as {role} of {organization.name} ({organization.slug}).",
         fg="green",
     )
+
+
+@click.command("create-token")
+@click.argument("email")
+@click.option("--org", required=True, help="Organization slug the token acts in.")
+@click.option("--name", default="cli", help="Label shown under Admin -> API tokens.")
+@click.option("--write", "write", is_flag=True, help="Allow changes (scope 'read write').")
+@with_appcontext
+def create_token(email: str, org: str, name: str, write: bool) -> None:
+    """Issue an API token, e.g. for the ScopeMaker MCP server.
+
+    The plaintext is printed once, as the last line of stdout (application
+    start-up logging may come before it), so capture it with
+    ``TOKEN=$(flask create-token me@x.com --org acme --write | tail -n 1)``.
+    """
+    from .models import ApiToken, Membership, Organization, User
+
+    user = db.session.scalar(select(User).where(User.email == email.strip().lower()))
+    if user is None:
+        click.secho(f"No user {email}.", fg="red", err=True)
+        sys.exit(1)
+    organization = db.session.scalar(select(Organization).where(Organization.slug == org))
+    if organization is None:
+        click.secho(f"No organization {org}.", fg="red", err=True)
+        sys.exit(1)
+    membership = db.session.scalar(
+        select(Membership).where(
+            Membership.user_id == user.id, Membership.organization_id == organization.id
+        )
+    )
+    if membership is None:
+        click.secho(f"{email} is not a member of {org}.", fg="red", err=True)
+        sys.exit(1)
+    if write and membership.role == "viewer":
+        click.secho("A viewer cannot hold a write token.", fg="red", err=True)
+        sys.exit(1)
+
+    record, raw = ApiToken.issue(
+        user=user,
+        organization_id=organization.id,
+        name=name,
+        scopes="read write" if write else "read",
+    )
+    db.session.add(record)
+    db.session.commit()
+    click.secho(
+        f"Issued {'read/write' if write else 'read-only'} token {name!r} for {email} in {org}.",
+        fg="green",
+        err=True,
+    )
+    click.echo(raw)
 
 
 @click.command("grant-role")
