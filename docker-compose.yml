@@ -74,6 +74,10 @@ services:
   worker:
     build: .
     command: ["flask", "run-worker"]
+    # The image's HEALTHCHECK probes the web server on :8000, which the
+    # worker does not run; left on, the worker is reported unhealthy forever.
+    healthcheck:
+      disable: true
     depends_on:
       db:
         condition: service_healthy
