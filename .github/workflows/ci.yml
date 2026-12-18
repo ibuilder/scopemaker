@@ -230,7 +230,11 @@ jobs:
           sudo sed -i 's|deb http|deb [signed-by=/usr/share/keyrings/pgdg.gpg] http|'             /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-16
-          pg_dump --version
+          # Ubuntu's pg_wrapper runs the newest client installed, and the
+          # runner image ships a newer one: its dumps carry settings such as
+          # transaction_timeout that a 16 server rejects. Pin 16 explicitly.
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
 
       - name: Dump, destroy, restore, verify
         env:
