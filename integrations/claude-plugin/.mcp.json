@@ -2,7 +2,7 @@
   "mcpServers": {
     "scopemaker": {
       "command": "uvx",
-      "args": ["scopemaker-mcp"],
+      "args": ["--from", "git+https://github.com/ibuilder/scopemaker#subdirectory=integrations/mcp-server", "scopemaker-mcp"],
       "env": {
         "SCOPEMAKER_URL": "${SCOPEMAKER_URL:-http://localhost:8000}",
         "SCOPEMAKER_TOKEN": "${SCOPEMAKER_TOKEN}"

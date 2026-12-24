@@ -14,7 +14,8 @@ every change it makes is recorded in ScopeMaker's audit log under the token's us
 - A running ScopeMaker, v1.6.0 or later (self-hosted with Docker, or your own server).
 - An API token: in ScopeMaker, **Admin → API tokens**. Give it `read` only if the assistant
   should never change anything; `read write` to let it edit.
-- [uv](https://docs.astral.sh/uv/) (for `uvx`), or Python 3.11+ and `pip`.
+- [uv](https://docs.astral.sh/uv/) (for `uvx`) and Git, or Python 3.11+ and `pip`. The server installs
+  from this GitHub repository; it is not on PyPI yet.
 
 ## Claude Desktop
 
@@ -25,7 +26,7 @@ Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config
   "mcpServers": {
     "scopemaker": {
       "command": "uvx",
-      "args": ["scopemaker-mcp"],
+      "args": ["--from", "git+https://github.com/ibuilder/scopemaker#subdirectory=integrations/mcp-server", "scopemaker-mcp"],
       "env": {
         "SCOPEMAKER_URL": "http://localhost:8000",
         "SCOPEMAKER_TOKEN": "smk_your_token_here"
@@ -39,7 +40,7 @@ Add this to `claude_desktop_config.json` (Settings → Developer → Edit Config
 
 ```bash
 claude mcp add scopemaker --env SCOPEMAKER_URL=http://localhost:8000 \
-  --env SCOPEMAKER_TOKEN=smk_your_token_here -- uvx scopemaker-mcp
+  --env SCOPEMAKER_TOKEN=smk_your_token_here -- uvx --from "git+https://github.com/ibuilder/scopemaker#subdirectory=integrations/mcp-server" scopemaker-mcp
 ```
 
 ## Settings
