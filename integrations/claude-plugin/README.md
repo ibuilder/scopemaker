@@ -12,5 +12,6 @@ claude plugin marketplace add ibuilder/scopemaker
 claude plugin install scopemaker@scopemaker
 ```
 
-The server runs with `uvx scopemaker-mcp`, so [uv](https://docs.astral.sh/uv/) must be installed.
+The server is installed from this GitHub repository with `uvx`, so [uv](https://docs.astral.sh/uv/)
+and Git must be installed. It is not on PyPI yet.
 See [`../mcp-server/README.md`](../mcp-server/README.md) for the tools and settings.

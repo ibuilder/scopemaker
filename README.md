@@ -292,7 +292,7 @@ you the PDF — working in your instance with your API token's permissions.
 ```bash
 TOKEN=$(flask create-token you@example.com --org acme --write --name claude | tail -n 1)
 claude mcp add scopemaker --env SCOPEMAKER_URL=http://localhost:8000 \
-  --env SCOPEMAKER_TOKEN=$TOKEN -- uvx scopemaker-mcp
+  --env SCOPEMAKER_TOKEN=$TOKEN -- uvx --from "git+https://github.com/ibuilder/scopemaker#subdirectory=integrations/mcp-server" scopemaker-mcp
 ```
 
 Then ask: *"Generate the Division 21 scope for BP-21A on Demo Tower, check the project

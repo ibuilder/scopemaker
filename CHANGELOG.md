@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The Claude plugin and the documented MCP setup install `scopemaker-mcp` from this
+  GitHub repository. They pointed at PyPI, where the package is not published yet,
+  so the server could not start.
+
 ## [1.6.0] — 2026-12-18
 
 ### Added

@@ -127,11 +127,17 @@ jobs:
         # scopemaker itself is not on PyPI. Filtering it out keeps --strict
         # meaningful for the dependencies that matter.
         #
-        # No ignore list. If something ever needs suppressing it gets added
-        # here deliberately, with a comment saying why and when to revisit it.
+        # One exception. Anything else that needs suppressing gets added here
+        # the same way: deliberately, with why and when to revisit it.
+        #
+        # CVE-2026-137940 (Pillow 13.0.0, moderate): ImageMath crashes on integer
+        # divide or modulo by -1. No fixed release exists, and 13.0.0 is the
+        # newest. Pillow arrives through WeasyPrint; nothing here imports PIL or
+        # uses ImageMath. Added 2026-12-29. Revisit by 2027-01-31, or as soon as
+        # Pillow ships a fix: upgrade and delete the flag.
         run: |
           pip freeze --exclude-editable | grep -vi '^scopemaker' > audit-requirements.txt
-          pip-audit --progress-spinner off --strict -r audit-requirements.txt
+          pip-audit --progress-spinner off --strict --ignore-vuln CVE-2026-137940 -r audit-requirements.txt
 
       - name: Generate a CycloneDX SBOM
         run: cyclonedx-py environment --output-format JSON --output-file sbom.json
