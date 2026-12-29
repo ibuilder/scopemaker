@@ -423,6 +423,34 @@ def test_production_refuses_to_boot_without_mail(monkeypatch):
     assert "email" in str(excinfo.value).lower()
 
 
+def test_production_accepts_an_explicit_console_opt_in(monkeypatch):
+    """The error message offers MAIL_BACKEND=console; setting it must work."""
+    from scopemaker.config import ProductionConfig
+
+    monkeypatch.setattr(ProductionConfig, "SECRET_KEY", "x" * 40)
+    monkeypatch.setattr(ProductionConfig, "ENCRYPTION_KEY", "y" * 44)
+    monkeypatch.setattr(
+        ProductionConfig, "SQLALCHEMY_DATABASE_URI", "postgresql+psycopg://x/y"
+    )
+    monkeypatch.setattr(ProductionConfig, "MAIL_BACKEND", "Console")
+    monkeypatch.setattr(ProductionConfig, "MAIL_SERVER", "")
+    ProductionConfig.validate()
+
+
+def test_production_refuses_an_unknown_mail_backend(monkeypatch):
+    from scopemaker.config import ConfigError, ProductionConfig
+
+    monkeypatch.setattr(ProductionConfig, "SECRET_KEY", "x" * 40)
+    monkeypatch.setattr(ProductionConfig, "ENCRYPTION_KEY", "y" * 44)
+    monkeypatch.setattr(
+        ProductionConfig, "SQLALCHEMY_DATABASE_URI", "postgresql+psycopg://x/y"
+    )
+    monkeypatch.setattr(ProductionConfig, "MAIL_BACKEND", "carrier-pigeon")
+    monkeypatch.setattr(ProductionConfig, "MAIL_SERVER", "")
+    with pytest.raises(ConfigError):
+        ProductionConfig.validate()
+
+
 def test_production_accepts_a_configured_relay(monkeypatch):
     from scopemaker.config import ProductionConfig
 

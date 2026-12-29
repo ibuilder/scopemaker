@@ -47,7 +47,10 @@ services:
       # Shared rate-limit state. Without this each gunicorn worker keeps its
       # own counters and the configured limits are silently multiplied.
       RATELIMIT_STORAGE_URI: redis://redis:6379/0
-      # Password resets and invitations need a real relay.
+      # Password resets and invitations need a real relay. For a single-user
+      # install with no relay, set MAIL_BACKEND=console in .env: emails are
+      # then written to this container's log instead of sent.
+      MAIL_BACKEND: ${MAIL_BACKEND:-}
       MAIL_SERVER: ${MAIL_SERVER:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -71,6 +74,10 @@ services:
   worker:
     build: .
     command: ["flask", "run-worker"]
+    # The image's HEALTHCHECK probes the web server on :8000, which the
+    # worker does not run; left on, the worker is reported unhealthy forever.
+    healthcheck:
+      disable: true
     depends_on:
       db:
         condition: service_healthy
@@ -85,6 +92,7 @@ services:
       # just be two processes racing for the same lock.
       RUN_MIGRATIONS: "0"
       SEED_LIBRARY: "0"
+      MAIL_BACKEND: ${MAIL_BACKEND:-}
       MAIL_SERVER: ${MAIL_SERVER:-}
       MAIL_SENDER: ${MAIL_SENDER:-scopemaker@localhost}
       LOG_FORMAT: json

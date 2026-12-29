@@ -268,8 +268,13 @@ class ProductionConfig(BaseConfig):
                 "OIDC_ENABLED=1 requires OIDC_CLIENT_ID and OIDC_DISCOVERY_URL."
             )
         # Without real mail delivery a user who forgets their password has no
-        # way back in, and invitations cannot be sent.
-        backend = (cls.MAIL_BACKEND or ("smtp" if cls.MAIL_SERVER else "console")).lower()
+        # way back in, and invitations cannot be sent. An operator who accepts
+        # that (a single-user install on their own machine) opts in by setting
+        # MAIL_BACKEND=console explicitly; leaving mail unset still refuses.
+        explicit = (cls.MAIL_BACKEND or "").strip().lower()
+        backend = explicit or ("smtp" if cls.MAIL_SERVER else "")
+        if backend == "console" and explicit == "console":
+            return
         if backend != "smtp":
             raise ConfigError(
                 "Production requires working email: set MAIL_SERVER (and "
