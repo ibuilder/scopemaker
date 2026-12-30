@@ -301,6 +301,31 @@ and the Claude plugin: [integrations/mcp-server](integrations/mcp-server/README.
 
 ---
 
+## Companion templates and kits
+
+If you would rather start from ready-made Word templates, iBuilder sells scope
+exhibits and related kits. The kits are optional, and ScopeMaker stays free and
+complete without them.
+
+**Start free:** [The Trade-Gap Matrix](https://ibuilder.gumroad.com/l/nvxnd?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) lists 46 items that fall between subcontracts and names the package that should own each one.
+
+| If you're working on | Kit | What's in it |
+|---|---|---|
+| Writing scopes for the whole job | [Subcontract Scope of Work Templates](https://ibuilder.gumroad.com/l/noewxr?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) | Editable Word exhibits for 27 trades, with interfaces assigned so each item lands in one package, plus a buyout toolkit |
+| Buyout and project start-up | [GC Buyout System](https://ibuilder.gumroad.com/l/czhjwi?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) | All 27 scopes and the buyout toolkit, plus a 14-tab Excel workbook for buyout, bid leveling, submittals, RFIs and more |
+| Estimating and preconstruction | [Preconstruction & Estimating Kit](https://ibuilder.gumroad.com/l/wcqha?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) | Estimate by CSI division with escalation and contingency, general conditions, bid packages, VE log, GMP exhibit |
+| Everyday PM paperwork in Claude | [Claude Skills for Builders](https://ibuilder.gumroad.com/l/mggrzi?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) | Five task skills: RFIs, bid leveling, pay app review, submittal registers and change orders |
+
+The scope templates also come in smaller kits, each with the buyout toolkit:
+[Sitework](https://ibuilder.gumroad.com/l/ihonjo?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) (6 trades),
+[Structural](https://ibuilder.gumroad.com/l/etoknn?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) (5),
+[Envelope & Interiors](https://ibuilder.gumroad.com/l/uilcoz?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) (10) and
+[MEP & Fire Protection](https://ibuilder.gumroad.com/l/kmpte?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) (6).
+
+For the wider project, [Master Builder](https://github.com/ibuilder/master-builder?utm_source=github&utm_medium=readme&utm_campaign=scopemaker) is a free Claude skill that reasons across land, cost, code, climate and construction.
+
+---
+
 ## Configuration
 
 Everything is environment-driven; see [`.env.example`](.env.example) for the annotated

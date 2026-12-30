@@ -96,6 +96,17 @@ footer{background:var(--navy);color:var(--slate-2);padding:2.5rem 0;font-size:.8
 footer a{color:#cbd5e1}
 .fgrid{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
 .note{background:#fef3c7;border-left:3px solid var(--amber-2);padding:.85rem 1rem;border-radius:6px;font-size:.9rem;margin-top:1.2rem}
+
+/* companion kits */
+section.kits{padding:2.5rem 0}
+.kits-box{max-width:860px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:1.5rem 1.75rem;font-size:.93rem;color:#475569}
+.kits-box h2{font-size:1.25rem;color:var(--navy)}
+.kits-box p{margin:0 0 .8rem}
+.kits-box p:last-child{margin-bottom:0}
+.kits-box strong{color:var(--navy)}
+.kits-box ul{margin:0 0 .8rem;padding-left:1.2rem}
+.kits-box li{margin-bottom:.35rem}
+@media (max-width:520px){.kits-box{padding:1.2rem}}
 </style>
 </head>
 <body>
@@ -340,6 +351,23 @@ docker compose exec web flask demo-data --org acme</code></pre>
       <div class="card"><h3><a href="https://github.com/ibuilder/scopemaker/blob/main/docs/architecture.md">Architecture</a></h3><p>The document model, numbering, rendering and security posture.</p></div>
       <div class="card"><h3><a href="https://github.com/ibuilder/scopemaker/blob/main/docs/integrations.md">Integrations</a></h3><p>Optional connectors — Procore and OIDC single sign-on. Off by default.</p></div>
       <div class="card"><h3><a href="https://github.com/ibuilder/scopemaker/issues">Issues</a></h3><p>Bugs, ideas and clause library contributions are welcome.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="kits" class="kits">
+  <div class="wrap">
+    <div class="kits-box">
+      <h2>Companion templates and kits</h2>
+      <p>If you would rather start from ready-made Word templates, iBuilder sells scope exhibits and related kits. The kits are optional, and ScopeMaker stays free and complete without them.</p>
+      <p><strong>Start free:</strong> <a href="https://ibuilder.gumroad.com/l/nvxnd?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">The Trade-Gap Matrix</a> lists 46 items that fall between subcontracts and names the package that should own each one.</p>
+      <ul>
+        <li><a href="https://ibuilder.gumroad.com/l/noewxr?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Subcontract Scope of Work Templates</a> — editable Word exhibits for 27 trades with a buyout toolkit. Also sold as <a href="https://ibuilder.gumroad.com/l/ihonjo?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Sitework</a> (6 trades), <a href="https://ibuilder.gumroad.com/l/etoknn?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Structural</a> (5), <a href="https://ibuilder.gumroad.com/l/uilcoz?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Envelope &amp; Interiors</a> (10) and <a href="https://ibuilder.gumroad.com/l/kmpte?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">MEP &amp; Fire Protection</a> (6).</li>
+        <li><a href="https://ibuilder.gumroad.com/l/czhjwi?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">GC Buyout System</a> — all 27 scopes and the buyout toolkit, plus a 14-tab Excel workbook for buyout, bid leveling, submittals, RFIs and more.</li>
+        <li><a href="https://ibuilder.gumroad.com/l/wcqha?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Preconstruction &amp; Estimating Kit</a> — estimate by CSI division with escalation and contingency, bid packages, VE log and GMP exhibit.</li>
+        <li><a href="https://ibuilder.gumroad.com/l/mggrzi?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Claude Skills for Builders</a> — five task skills for RFIs, bid leveling, pay app review, submittal registers and change orders.</li>
+      </ul>
+      <p>For the wider project, <a href="https://github.com/ibuilder/master-builder?utm_source=github&amp;utm_medium=docs&amp;utm_campaign=scopemaker">Master Builder</a> is a free Claude skill that reasons across land, cost, code, climate and construction.</p>
     </div>
   </div>
 </section>
