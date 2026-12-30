@@ -127,7 +127,7 @@ jobs:
         # scopemaker itself is not on PyPI. Filtering it out keeps --strict
         # meaningful for the dependencies that matter.
         #
-        # One exception. Anything else that needs suppressing gets added here
+        # Two exceptions. Anything else that needs suppressing gets added here
         # the same way: deliberately, with why and when to revisit it.
         #
         # CVE-2026-137940 (Pillow 13.0.0, moderate): ImageMath crashes on integer
@@ -135,9 +135,15 @@ jobs:
         # newest. Pillow arrives through WeasyPrint; nothing here imports PIL or
         # uses ImageMath. Added 2026-12-29. Revisit by 2027-01-31, or as soon as
         # Pillow ships a fix: upgrade and delete the flag.
+        #
+        # GHSA-g75f-g53v-794x (bleach 6.4.0, moderate): bleach.linkify with
+        # parse_email=True is slow on crafted text. No fixed release exists.
+        # services/sanitize.py uses only Cleaner and clean, never linkify. Added
+        # 2026-12-30. Revisit by 2027-01-31, or as soon as bleach ships a fix:
+        # upgrade and delete the flag.
         run: |
           pip freeze --exclude-editable | grep -vi '^scopemaker' > audit-requirements.txt
-          pip-audit --progress-spinner off --strict --ignore-vuln CVE-2026-137940 -r audit-requirements.txt
+          pip-audit --progress-spinner off --strict --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-g75f-g53v-794x -r audit-requirements.txt
 
       - name: Generate a CycloneDX SBOM
         run: cyclonedx-py environment --output-format JSON --output-file sbom.json
